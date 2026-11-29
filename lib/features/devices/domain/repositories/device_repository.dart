@@ -39,6 +39,9 @@ abstract interface class DeviceRepository {
 
   Future<void> addMessage(String deviceId, DeviceMessage message);
 
+  /// Replaces stored messages with the same id (e.g. after re-reading a reply with a newer parser).
+  Future<void> updateMessages(String deviceId, List<DeviceMessage> messages);
+
   Future<void> clearMessages(String deviceId);
 
   /// Receive time of the newest phone-inbox message already imported for this device.

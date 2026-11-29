@@ -66,6 +66,7 @@ class IncomingSmsCoordinator {
   /// still gets its inbox history instead of starting after other devices' last import.
   Future<void> _syncInbox() async {
     for (final device in await _repository.getDevices()) {
+      await _processReply.reparseHistory(device.id);
       final synced = await _repository.getInboxSyncedAt(device.id);
       final since = synced ?? device.createdAt.subtract(initialLookback);
       final inbox = await _gateway.readInbox(numbers: [device.simNumber], since: since);

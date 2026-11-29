@@ -180,6 +180,12 @@ class _DeviceCard extends StatelessWidget {
                       label: status.powerConnected! ? 'برق وصل' : 'برق قطع',
                       color: status.powerConnected! ? AppColors.success : AppColors.danger,
                     ),
+                  if (status.batteryOk != null)
+                    _MiniChip(
+                      icon: status.batteryOk! ? Icons.battery_full_rounded : Icons.battery_alert_rounded,
+                      label: status.batteryOk! ? 'باتری سالم' : 'باتری خراب',
+                      color: status.batteryOk! ? AppColors.success : AppColors.danger,
+                    ),
                   if (status.signal != null)
                     _MiniChip(
                       icon: Icons.signal_cellular_alt_rounded,

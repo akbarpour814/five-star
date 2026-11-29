@@ -183,6 +183,15 @@ class LocalDeviceRepository implements DeviceRepository {
   }
 
   @override
+  Future<void> updateMessages(String deviceId, List<DeviceMessage> messages) async {
+    if (messages.isEmpty) return;
+    final byId = {for (final m in messages) m.id: m};
+    final stored = await getMessages(deviceId);
+    await _store.setJson(_messagesKey(deviceId), [for (final m in stored) (byId[m.id] ?? m).toJson()]);
+    _notify(deviceId);
+  }
+
+  @override
   Future<void> clearMessages(String deviceId) async {
     await _store.remove(_messagesKey(deviceId));
     _notify(deviceId);

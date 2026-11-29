@@ -71,6 +71,7 @@ class PanelResponseParser {
         _customText(c, model, config) ??
         _englishStatus(c.toUpperCase()) ??
         _status(text, c) ??
+        _stateLines(c) ??
         _rules(c, model) ??
         _alerts(c) ??
         const ParsedResponse.unknown();
@@ -171,12 +172,16 @@ class PanelResponseParser {
       'ON' || 'OK' || 'CONNECTED' => true,
       _ => false,
     };
+    // GSA-208: `V BAT:12.9 Volt`; `0.0 Volt` means the battery is dead or missing.
+    final voltage = double.tryParse(RegExp(r'VBAT:?(\d+(?:\.\d+)?)').firstMatch(c)?[1] ?? '');
     final batteryMatch = RegExp(r'(?:BATTERY|BATT|BAT):?(OK|GOOD|FULL|LOW|WEAK)').firstMatch(c);
-    final battery = switch (batteryMatch?[1]) {
-      null => null,
-      'LOW' || 'WEAK' => false,
-      _ => true,
-    };
+    final battery = voltage != null
+        ? voltage >= DeviceStatus.minBatteryVoltage
+        : switch (batteryMatch?[1]) {
+            null => null,
+            'LOW' || 'WEAK' => false,
+            _ => true,
+          };
     final antenna = int.tryParse(RegExp(r'(?:SIGNAL|ANTENNA|ANT|CSQ):?(\d{1,2})').firstMatch(c)?[1] ?? '');
 
     final reported = [
@@ -192,7 +197,10 @@ class PanelResponseParser {
       for (var i = 0; i < 4; i++)
         if (outputs[i] != null) 'خروجی ${TextNormalizer.toPersianDigits(i + 1)} ${outputs[i]! ? 'روشن' : 'خاموش'}',
       if (power != null) power ? 'برق وصل' : 'برق قطع',
-      if (battery != null) battery ? 'باتری سالم' : 'باتری ضعیف',
+      if (voltage != null)
+        'باتری ${TextNormalizer.toPersianDigits(voltage.toStringAsFixed(1))} ولت${battery! ? '' : ' (خراب)'}'
+      else if (battery != null)
+        battery ? 'باتری سالم' : 'باتری ضعیف',
       if (antenna != null) 'آنتن ${SignalLevel.fromValue(antenna).label}',
     ];
     return ParsedResponse(
@@ -204,6 +212,7 @@ class PanelResponseParser {
         outputs: [for (var i = 0; i < 4; i++) outputs[i] ?? s.outputs[i]],
         powerConnected: power,
         batteryOk: battery,
+        batteryVoltage: voltage,
         antenna: antenna,
       ),
     );
@@ -251,13 +260,8 @@ class PanelResponseParser {
       outputs[int.parse(m[1]!) - 1] = m[2] == 'روشن';
     }
 
-    bool? power;
-    if (c.contains('برقوصل')) power = true;
-    if (c.contains('برققطع')) power = false;
-
-    bool? battery;
-    final batteryMatch = RegExp('(باطری|باتری):?(سالم|ضعیف)').firstMatch(c);
-    if (batteryMatch != null) battery = batteryMatch[2] == 'سالم';
+    final power = _power(c);
+    final battery = _battery(c);
 
     final parts = <String>[
       if (arm != null) 'سیستم ${arm.label}',
@@ -274,6 +278,58 @@ class PanelResponseParser {
         powerConnected: power,
         batteryOk: battery,
       ),
+    );
+  }
+
+  /// Power state in a reply: «برق وصل شد» / «برق قطع شد» (GSA-212, GSA-220) or «قطع برق».
+  bool? _power(String c) {
+    if (c.contains('برققطع') || c.contains('قطعبرق')) return false;
+    if (c.contains('برقوصل') || c.contains('وصلبرق') || c.contains('وصلشدنبرق') || c.contains('برقبرقرار')) {
+      return true;
+    }
+    return null;
+  }
+
+  /// Panel battery state: «باتری سالم است» / «باتری خراب است» (GSA-220) or «باتری ضعیف».
+  /// Wireless-sensor battery alerts («باتری سنسور ...») are not the panel battery.
+  bool? _battery(String c) {
+    final m = RegExp('(باطری|باتری):?(سالم|ضعیف|خراب|معیوب)').firstMatch(c);
+    return m == null ? null : m[2] == 'سالم';
+  }
+
+  /// Persian state lines without the «وضعیت دستگاه» header: the GSA-220 status reply
+  /// («وضعیت آرم فعال نیست. برق قطع شد. باتری سالم است.») and power/battery reports («برق قطع شد»).
+  ParsedResponse? _stateLines(String c) {
+    ArmState? arm;
+    final armMatch = RegExp('وضعیتآرم:?(غیرفعال|فعال)(نیست|است)?').firstMatch(c);
+    if (armMatch != null) {
+      final active = (armMatch[1] == 'فعال') != (armMatch[2] == 'نیست');
+      arm = active ? ArmState.armed : ArmState.disarmed;
+    }
+    final power = _power(c);
+    final battery = _battery(c);
+    if (arm == null && power == null && battery == null) return null;
+
+    final alert = power == false || battery == false;
+    final String title;
+    String? detail;
+    if (arm == null && battery == null) {
+      title = power! ? 'برق دستگاه وصل شد' : 'هشدار قطع برق';
+    } else if (arm == null && power == null) {
+      title = battery! ? 'باتری دستگاه سالم است' : 'هشدار خرابی باتری دستگاه';
+    } else {
+      title = 'وضعیت دستگاه';
+      detail = [
+        if (arm != null) 'سیستم ${arm.label}',
+        if (power != null) power ? 'برق وصل' : 'برق قطع',
+        if (battery != null) battery ? 'باتری سالم' : 'باتری خراب',
+      ].join(' • ');
+    }
+    return ParsedResponse(
+      title: title,
+      detail: detail,
+      severity: alert ? MessageSeverity.alert : MessageSeverity.success,
+      patch: (s) => s.copyWith(arm: arm, powerConnected: power, batteryOk: battery),
     );
   }
 
@@ -336,7 +392,12 @@ class PanelResponseParser {
           'شد',
         ).firstMatch(c)) !=
         null) {
-      return ParsedResponse(title: 'قسمت ${TextNormalizer.toPersianDigits(m![1]!)} ${_state(_on(m[2]!))} شد');
+      final part = int.parse(m![1]!);
+      final on = _on(m[2]!);
+      return ParsedResponse(
+        title: 'قسمت ${TextNormalizer.toPersianDigits(part)} ${_state(on)} شد',
+        patch: (s) => s.copyWith(parts: {...s.parts, part: on}),
+      );
     }
 
     if (c.contains('دربباز')) return const ParsedResponse(title: 'درب باز شد');

@@ -39,8 +39,10 @@ class DeviceStatus extends Equatable {
     this.outputs = const [null, null, null, null],
     this.powerConnected,
     this.batteryOk,
+    this.batteryVoltage,
     this.antenna,
     this.memories = const {},
+    this.parts = const {},
     this.updatedAt,
     this.stamps = const {},
   });
@@ -53,8 +55,10 @@ class DeviceStatus extends Equatable {
       ],
       powerConnected: json['power'] as bool?,
       batteryOk: json['battery'] as bool?,
+      batteryVoltage: (json['batteryVoltage'] as num?)?.toDouble(),
       antenna: json['antenna'] as int?,
       memories: {for (final e in (json['memories'] as Map? ?? const {}).entries) int.parse('${e.key}'): '${e.value}'},
+      parts: {for (final e in (json['parts'] as Map? ?? const {}).entries) int.parse('${e.key}'): e.value as bool},
       updatedAt: json['updatedAt'] == null ? null : DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int),
       stamps: {
         for (final e in (json['stamps'] as Map? ?? const {}).entries)
@@ -76,6 +80,7 @@ class DeviceStatus extends Equatable {
   static const _antenna = 'antenna';
   static String _output(int index) => 'out${index + 1}';
   static String _memory(int memory) => 'mem$memory';
+  static String _part(int part) => 'part$part';
 
   /// Stamp keys of the fields that hold a reading.
   List<String> get _reportedKeys => [
@@ -86,16 +91,26 @@ class DeviceStatus extends Equatable {
     if (batteryOk != null) _battery,
     if (antenna != null) _antenna,
     for (final m in memories.keys) _memory(m),
+    for (final p in parts.keys) _part(p),
   ];
 
   static const empty = DeviceStatus();
+
+  /// Below this the GSA-208 battery (`V BAT`) counts as dead; `0.0` means no battery connected.
+  static const minBatteryVoltage = 11.0;
 
   final ArmState arm;
   final List<bool?> outputs;
   final bool? powerConnected;
   final bool? batteryOk;
+
+  /// Battery voltage, only reported by the GSA-208 (`V BAT:12.9 Volt`); belongs to [batteryOk].
+  final double? batteryVoltage;
   final int? antenna;
   final Map<int, String> memories;
+
+  /// Armed state of each partition part (1–4) from «قسمت n فعال/غیرفعال شد».
+  final Map<int, bool> parts;
 
   /// Receive time of the newest SMS behind [arm], [outputs] etc.; null when nothing was reported yet.
   final DateTime? updatedAt;
@@ -110,8 +125,10 @@ class DeviceStatus extends Equatable {
     List<bool?>? outputs,
     bool? powerConnected,
     bool? batteryOk,
+    double? batteryVoltage,
     int? antenna,
     Map<int, String>? memories,
+    Map<int, bool>? parts,
     DateTime? updatedAt,
     Map<String, DateTime>? stamps,
   }) => DeviceStatus(
@@ -119,8 +136,10 @@ class DeviceStatus extends Equatable {
     outputs: outputs ?? this.outputs,
     powerConnected: powerConnected ?? this.powerConnected,
     batteryOk: batteryOk ?? this.batteryOk,
+    batteryVoltage: batteryVoltage ?? this.batteryVoltage,
     antenna: antenna ?? this.antenna,
     memories: memories ?? this.memories,
+    parts: parts ?? this.parts,
     updatedAt: updatedAt ?? this.updatedAt,
     stamps: stamps ?? this.stamps,
   );
@@ -149,11 +168,18 @@ class DeviceStatus extends Equatable {
             : this.outputs[i],
     ];
     final power = reported.powerConnected != null && take(_power) ? next.powerConnected : powerConnected;
-    final battery = reported.batteryOk != null && take(_battery) ? next.batteryOk : batteryOk;
+    final takeBattery = reported.batteryOk != null && take(_battery);
+    final battery = takeBattery ? next.batteryOk : batteryOk;
+    // A battery report without a voltage clears the old one, so it never contradicts [batteryOk].
+    final voltage = takeBattery ? reported.batteryVoltage : batteryVoltage;
     final antenna = reported.antenna != null && take(_antenna) ? next.antenna : this.antenna;
     final memories = {...this.memories};
     for (final m in reported.memories.keys) {
       if (take(_memory(m))) memories[m] = next.memories[m] ?? '';
+    }
+    final parts = {...this.parts};
+    for (final p in reported.parts.keys) {
+      if (take(_part(p))) parts[p] = next.parts[p]!;
     }
     if (!changed) return this;
 
@@ -162,8 +188,10 @@ class DeviceStatus extends Equatable {
       outputs: outputs,
       powerConnected: power,
       batteryOk: battery,
+      batteryVoltage: voltage,
       antenna: antenna,
       memories: memories,
+      parts: parts,
       updatedAt: updatedAt == null || at.isAfter(updatedAt!) ? at : updatedAt,
       stamps: stamps,
     );
@@ -180,12 +208,25 @@ class DeviceStatus extends Equatable {
     'outputs': outputs,
     'power': powerConnected,
     'battery': batteryOk,
+    'batteryVoltage': batteryVoltage,
     'antenna': antenna,
     'memories': {for (final e in memories.entries) '${e.key}': e.value},
+    'parts': {for (final e in parts.entries) '${e.key}': e.value},
     'updatedAt': updatedAt?.millisecondsSinceEpoch,
     'stamps': {for (final e in stamps.entries) e.key: e.value.millisecondsSinceEpoch},
   };
 
   @override
-  List<Object?> get props => [arm, outputs, powerConnected, batteryOk, antenna, memories, updatedAt, stamps];
+  List<Object?> get props => [
+    arm,
+    outputs,
+    powerConnected,
+    batteryOk,
+    batteryVoltage,
+    antenna,
+    memories,
+    parts,
+    updatedAt,
+    stamps,
+  ];
 }

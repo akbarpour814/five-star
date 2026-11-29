@@ -80,6 +80,26 @@ class _PartCardState extends State<_PartCard> {
       child: SectionCard(
         title: 'قسمت ${TextNormalizer.toPersianDigits(widget.part)}',
         icon: Icons.shield_outlined,
+        trailing: BlocSelector<DeviceCubit, DeviceState, bool?>(
+          selector: (s) => s.status.parts[widget.part],
+          builder: (context, armed) => armed == null
+              ? const SizedBox.shrink()
+              : Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (armed ? AppColors.danger : AppColors.success).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    armed ? 'فعال' : 'غیرفعال',
+                    style: TextStyle(
+                      color: armed ? AppColors.danger : AppColors.success,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+        ),
         child: Form(
           key: _formKey,
           child: Column(

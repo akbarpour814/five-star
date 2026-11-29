@@ -38,6 +38,8 @@ enum DeviceFeature {
   simCharge, // #
   autoBalance, // P
   serviceReminder, // Q
+  /// Status inquiry reports the panel battery (GSA-208 voltage, GSA-220 سالم/خراب).
+  batteryStatus,
 }
 
 /// Event a custom message text (A command) replaces.
@@ -247,10 +249,11 @@ enum DeviceModel {
       DeviceFeature.openDoor,
       DeviceFeature.deleteRemote,
       DeviceFeature.speakerReport,
+      DeviceFeature.batteryStatus,
     },
     texts: _texts208,
   ),
-  gsa220(code: 'GSA-220', memoryCount: 10, features: _base);
+  gsa220(code: 'GSA-220', memoryCount: 10, features: {..._base, DeviceFeature.batteryStatus});
 
   const DeviceModel({
     required this.code,

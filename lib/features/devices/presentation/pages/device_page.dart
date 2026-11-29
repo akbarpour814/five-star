@@ -176,16 +176,18 @@ class _DeviceHeader extends StatelessWidget {
                         },
                         alert: status.powerConnected == false,
                       ),
-                      _StatusTile(
-                        icon: status.batteryOk == false ? Icons.battery_alert_rounded : Icons.battery_full_rounded,
-                        label: 'باتری',
-                        value: switch (status.batteryOk) {
-                          null => '—',
-                          true => 'سالم',
-                          false => 'ضعیف',
-                        },
-                        alert: status.batteryOk == false,
-                      ),
+                      if (state.has(DeviceFeature.batteryStatus))
+                        _StatusTile(
+                          icon: status.batteryOk == false ? Icons.battery_alert_rounded : Icons.battery_full_rounded,
+                          label: 'باتری',
+                          value: switch ((status.batteryOk, status.batteryVoltage)) {
+                            (null, _) => '—',
+                            (true, final double v) => '${TextNormalizer.toPersianDigits(v.toStringAsFixed(1))} ولت',
+                            (true, null) => 'سالم',
+                            (false, _) => 'خراب',
+                          },
+                          alert: status.batteryOk == false,
+                        ),
                       if (state.has(DeviceFeature.antenna))
                         _StatusTile(
                           iconWidget: SignalBars(level: status.signal),
