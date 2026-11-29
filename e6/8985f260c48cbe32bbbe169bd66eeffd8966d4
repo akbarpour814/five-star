@@ -1,0 +1,62 @@
+lib/features/devices/presentation/pages/part_control_tab.dart
+  s_855f4bf078560f::t_990f1b6eef424e 83-102
+lib/features/devices/domain/entities/device_status.dart
+  s_855f4bf078560f::t_d93f117998eda2 220-227,229-231
+  s_855f4bf078560f::t_0c74d60c89064e 42,58,99-101,106-108,128,139,171-174,191,211
+  s_855f4bf078560f::t_990f1b6eef424e 45,61,83,94,112-114,131,142,180-182,194,214,228
+  s_855f4bf078560f::t_365950b85bbe64 183
+lib/features/devices/domain/usecases/incoming_sms_coordinator.dart
+  s_855f4bf078560f::t_bb6e996dcc67db 69
+android/key.properties
+  h_636f416d549e83 1-6
+lib/features/devices/presentation/pages/device_page.dart
+  s_855f4bf078560f::t_e4f5a841fb6998 179-190
+lib/features/panel/domain/panel_response_parser.dart
+  s_855f4bf078560f::t_990f1b6eef424e 395-400
+  s_855f4bf078560f::t_012edfbb2e0a53 74,175-176,178-184,200-203,215,263-264,284-332,334
+  s_855f4bf078560f::t_3f7cef585b6fa6 333,335
+android/app/src/main/AndroidManifest.xml
+  h_636f416d549e83 9
+lib/features/devices/domain/repositories/device_repository.dart
+  s_855f4bf078560f::t_bb6e996dcc67db 42-44
+lib/features/panel/domain/device_model.dart
+  s_855f4bf078560f::t_e4f5a841fb6998 41-42,252,256
+iosBuild.sh
+  h_636f416d549e83 1-9
+lib/features/devices/data/local_device_repository.dart
+  s_855f4bf078560f::t_bb6e996dcc67db 186-193
+  s_855f4bf078560f::t_9a758e542eec20 185
+android/app/build.gradle.kts
+  s_855f4bf078560f::t_6a549c1fbe7204 1-3,10-14,42-48
+  h_636f416d549e83 33,53
+  s_855f4bf078560f::t_bbcdcd4e977ed6 15-16
+  s_855f4bf078560f::t_477d517d389c2c 49-50
+lib/features/devices/domain/usecases/process_device_reply.dart
+  s_855f4bf078560f::t_bb6e996dcc67db 22-28,32,57-73,77-92
+  s_855f4bf078560f::t_990f1b6eef424e 74-76
+lib/features/devices/presentation/pages/home_page.dart
+  s_855f4bf078560f::t_bb6e996dcc67db 183-188
+app-release.bin
+  h_636f416d549e83 1-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e68985f260c48cbe32bbbe169bd66eeffd8966d4",
+  "prompts": {},
+  "humans": {
+    "h_636f416d549e83": {
+      "author": "k.akbarpour <k.akbarpour>"
+    }
+  },
+  "sessions": {
+    "s_855f4bf078560f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51c6882e-5b29-4155-a1d9-6a6944bc51b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "k.akbarpour <k.akbarpour>"
+    }
+  }
+}
