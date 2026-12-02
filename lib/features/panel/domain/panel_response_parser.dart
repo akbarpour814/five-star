@@ -147,9 +147,22 @@ class PanelResponseParser {
     };
   }
 
-  ParsedResponse _armReply(ArmState arm) => ParsedResponse(
+  /// Converts a compact source like "ریموت01" to readable "ریموت ۰۱".
+  String? _formatSource(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final m = RegExp(r'ریموت(\d+)').firstMatch(raw);
+    if (m != null) return 'ریموت ${TextNormalizer.toPersianDigits(int.parse(m[1]!))}';
+    if (raw.contains('پیامک') || raw.contains('sms')) return 'پیامک';
+    if (raw.contains('کیپد')) return 'کیپد';
+    if (raw.contains('تلفن')) return 'تلفن';
+    if (raw.contains('اپلیکیشن') || raw.contains('برنامه')) return 'اپلیکیشن';
+    return raw;
+  }
+
+  ParsedResponse _armReply(ArmState arm, {String? source}) => ParsedResponse(
     title: 'دزدگیر ${arm.label} شد',
-    patch: (s) => s.copyWith(arm: arm, updatedAt: s.updatedAt),
+    detail: source == null ? null : 'توسط $source',
+    patch: (s) => s.copyWith(arm: arm, armSource: source, clearArmSource: true, updatedAt: s.updatedAt),
   );
 
   /// English status reply, e.g. `OUT 1: OFF , OUT 2: OFF , ... ,Device status:DISARM`.
@@ -377,14 +390,14 @@ class PanelResponseParser {
       return _outputReply(output, on);
     }
 
-    if ((m = RegExp('(دستگاه|دزدگیر|سیستم)(بیصدافعال|نیمهفعال|غیرفعال|فعال)شد').firstMatch(c)) != null) {
-      final arm = switch (m![2]) {
+    if ((m = RegExp('(دستگاه|دزدگیر|سیستم)(توسط(.+?))?(بیصدافعال|نیمهفعال|غیرفعال|فعال)شد').firstMatch(c)) != null) {
+      final arm = switch (m![4]) {
         'بیصدافعال' => ArmState.silent,
         'نیمهفعال' => ArmState.partset,
         'غیرفعال' => ArmState.disarmed,
         _ => ArmState.armed,
       };
-      return _armReply(arm);
+      return _armReply(arm, source: _formatSource(m[3]));
     }
 
     if ((m = RegExp(

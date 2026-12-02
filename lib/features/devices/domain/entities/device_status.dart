@@ -36,6 +36,7 @@ typedef StatusPatch = DeviceStatus Function(DeviceStatus status);
 class DeviceStatus extends Equatable {
   const DeviceStatus({
     this.arm = ArmState.unknown,
+    this.armSource,
     this.outputs = const [null, null, null, null],
     this.powerConnected,
     this.batteryOk,
@@ -50,6 +51,7 @@ class DeviceStatus extends Equatable {
   factory DeviceStatus.fromJson(Map<String, dynamic> json) => _withLegacyStamps(
     DeviceStatus(
       arm: ArmState.values.asNameMap()[json['arm']] ?? ArmState.unknown,
+      armSource: json['armSource'] as String?,
       outputs: [
         for (final o in (json['outputs'] as List? ?? const [null, null, null, null])) o as bool?,
       ],
@@ -100,6 +102,9 @@ class DeviceStatus extends Equatable {
   static const minBatteryVoltage = 11.0;
 
   final ArmState arm;
+
+  /// How the arm state was last changed, e.g. "ریموت ۰۱" or "پیامک".
+  final String? armSource;
   final List<bool?> outputs;
   final bool? powerConnected;
   final bool? batteryOk;
@@ -122,6 +127,8 @@ class DeviceStatus extends Equatable {
 
   DeviceStatus copyWith({
     ArmState? arm,
+    String? armSource,
+    bool clearArmSource = false,
     List<bool?>? outputs,
     bool? powerConnected,
     bool? batteryOk,
@@ -133,6 +140,7 @@ class DeviceStatus extends Equatable {
     Map<String, DateTime>? stamps,
   }) => DeviceStatus(
     arm: arm ?? this.arm,
+    armSource: clearArmSource ? armSource : (armSource ?? this.armSource),
     outputs: outputs ?? this.outputs,
     powerConnected: powerConnected ?? this.powerConnected,
     batteryOk: batteryOk ?? this.batteryOk,
@@ -160,7 +168,9 @@ class DeviceStatus extends Equatable {
       return true;
     }
 
-    final arm = reported.arm != ArmState.unknown && take(_arm) ? next.arm : this.arm;
+    final takeArm = reported.arm != ArmState.unknown && take(_arm);
+    final arm = takeArm ? next.arm : this.arm;
+    final armSource = takeArm ? next.armSource : this.armSource;
     final outputs = [
       for (var i = 0; i < this.outputs.length; i++)
         i < reported.outputs.length && reported.outputs[i] != null && take(_output(i))
@@ -185,6 +195,7 @@ class DeviceStatus extends Equatable {
 
     return DeviceStatus(
       arm: arm,
+      armSource: armSource,
       outputs: outputs,
       powerConnected: power,
       batteryOk: battery,
@@ -205,6 +216,7 @@ class DeviceStatus extends Equatable {
 
   Map<String, dynamic> toJson() => {
     'arm': arm.name,
+    'armSource': armSource,
     'outputs': outputs,
     'power': powerConnected,
     'battery': batteryOk,
@@ -219,6 +231,7 @@ class DeviceStatus extends Equatable {
   @override
   List<Object?> get props => [
     arm,
+    armSource,
     outputs,
     powerConnected,
     batteryOk,

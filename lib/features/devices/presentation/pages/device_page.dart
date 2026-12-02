@@ -164,6 +164,7 @@ class _DeviceHeader extends StatelessWidget {
                         icon: status.arm.icon,
                         label: 'دزدگیر',
                         value: status.arm.label,
+                        subtitle: status.armSource,
                         highlight: status.arm != ArmState.unknown,
                       ),
                       _StatusTile(
@@ -232,6 +233,7 @@ class _StatusTile extends StatelessWidget {
     this.iconWidget,
     required this.label,
     required this.value,
+    this.subtitle,
     this.alert = false,
     this.highlight = false,
   });
@@ -240,6 +242,7 @@ class _StatusTile extends StatelessWidget {
   final Widget? iconWidget;
   final String label;
   final String value;
+  final String? subtitle;
   final bool alert;
   final bool highlight;
 
@@ -270,6 +273,15 @@ class _StatusTile extends StatelessWidget {
                 style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
             ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 1),
+              FittedBox(
+                child: Text(
+                  subtitle!,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 9),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -307,40 +319,53 @@ class _ControlTab extends StatelessWidget {
             SectionCard(
               title: 'وضعیت دزدگیر',
               icon: Icons.shield_outlined,
-              child: GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _ArmButton(
-                    state: ArmState.armed,
-                    title: 'فعال',
-                    current: state.status.arm,
-                    onTap: () => send(c.arm()),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 2.3,
+                    children: [
+                      _ArmButton(
+                        state: ArmState.armed,
+                        title: 'فعال',
+                        current: state.status.arm,
+                        onTap: () => send(c.arm()),
+                      ),
+                      _ArmButton(
+                        state: ArmState.disarmed,
+                        title: 'غیرفعال',
+                        current: state.status.arm,
+                        onTap: () => send(c.disarm()),
+                      ),
+                      if (state.has(DeviceFeature.partSet))
+                        _ArmButton(
+                          state: ArmState.partset,
+                          title: 'نیمه فعال',
+                          current: state.status.arm,
+                          onTap: () => send(c.partSet()),
+                        ),
+                      if (state.has(DeviceFeature.silentArm))
+                        _ArmButton(
+                          state: ArmState.silent,
+                          title: 'فعال بی‌صدا',
+                          current: state.status.arm,
+                          onTap: () => send(c.silentArm()),
+                        ),
+                    ],
                   ),
-                  _ArmButton(
-                    state: ArmState.disarmed,
-                    title: 'غیرفعال',
-                    current: state.status.arm,
-                    onTap: () => send(c.disarm()),
-                  ),
-                  if (state.has(DeviceFeature.partSet))
-                    _ArmButton(
-                      state: ArmState.partset,
-                      title: 'نیمه فعال',
-                      current: state.status.arm,
-                      onTap: () => send(c.partSet()),
+                  if (state.status.armSource != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'توسط ${state.status.armSource}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.6), fontSize: 11),
                     ),
-                  if (state.has(DeviceFeature.silentArm))
-                    _ArmButton(
-                      state: ArmState.silent,
-                      title: 'فعال بی‌صدا',
-                      current: state.status.arm,
-                      onTap: () => send(c.silentArm()),
-                    ),
+                  ],
                 ],
               ),
             ),
