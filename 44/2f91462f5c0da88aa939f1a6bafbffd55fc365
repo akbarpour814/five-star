@@ -1,0 +1,42 @@
+lib/features/panel/domain/panel_response_parser.dart
+  s_66d70231e89db9::t_c20baa73d28b36 150-161
+  s_66d70231e89db9::t_ccf77a1d3b207e 162,164-165
+  s_66d70231e89db9::t_9fb1e64fb121c1 393-394,400
+lib/features/devices/domain/entities/device_status.dart
+  s_66d70231e89db9::t_cb311e0886e56e 234
+  s_66d70231e89db9::t_9bdb282c9cb3be 54
+  s_66d70231e89db9::t_b5dee56b8c7fae 171-173
+  s_66d70231e89db9::t_f3b04e1ab6c758 198
+  s_66d70231e89db9::t_5837e52818b4d2 39
+  s_66d70231e89db9::t_ad4340c00f7b78 105-107
+  s_66d70231e89db9::t_3056bdce2751b6 219
+  s_66d70231e89db9::t_a1a048b07840cc 130-131,143
+lib/features/devices/presentation/pages/device_page.dart
+  s_66d70231e89db9::t_b49bd24c27d0c7 276-284
+  s_66d70231e89db9::t_2576e9b65e1a8e 322-323,325-359,361-366,368
+  s_66d70231e89db9::t_9fdc970b1a2b5a 167
+  s_66d70231e89db9::t_d10c5c259b64ae 236,245
+android/app/build.gradle.kts
+  h_636f416d549e83 53-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "442f91462f5c0da88aa939f1a6bafbffd55fc365",
+  "prompts": {},
+  "humans": {
+    "h_636f416d549e83": {
+      "author": "k.akbarpour <k.akbarpour>"
+    }
+  },
+  "sessions": {
+    "s_66d70231e89db9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a47dc447-0268-40cd-a62f-d57b5f225233",
+        "model": "claude-opus-4-6"
+      },
+      "human_author": "k.akbarpour <k.akbarpour>"
+    }
+  }
+}
